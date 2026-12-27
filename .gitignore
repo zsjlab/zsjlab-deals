@@ -1,0 +1,19 @@
+# Runtime data & local SQLite DB (never commit)
+data/
+reports/
+site/
+*.db
+*.db-wal
+*.db-shm
+runs.log
+*.log
+*.pid
+
+# Python caches
+__pycache__/
+*.pyc
+.venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db

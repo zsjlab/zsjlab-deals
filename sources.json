@@ -1,0 +1,344 @@
+[
+  {
+    "id": "awesome-freellm-apis",
+    "name": "OpenAI/LLM 免费 API 清单",
+    "channel": "ai",
+    "kind": "atom",
+    "url": "https://github.com/freellms/awesome-freellm-apis/commits/main.atom",
+    "default_kind": "release",
+    "limit": 8
+  },
+  {
+    "id": "free-llm-intel",
+    "name": "Free LLM Intel 额度情报",
+    "channel": "ai",
+    "kind": "atom",
+    "url": "https://github.com/rockbenben/free-llm-intel/commits/main.atom",
+    "default_kind": "freebie",
+    "limit": 8
+  },
+  {
+    "id": "free-for-dev",
+    "name": "Free for Dev 免费云服务",
+    "channel": "ai",
+    "kind": "atom",
+    "url": "https://github.com/ripienaar/free-for-dev/commits/master.atom",
+    "default_kind": "freebie",
+    "limit": 8
+  },
+  {
+    "id": "student-dev-discounts",
+    "name": "学生开发者权益清单",
+    "channel": "ai",
+    "kind": "atom",
+    "url": "https://github.com/AchoArnold/discount-for-student-dev/commits/master.atom",
+    "default_kind": "freebie",
+    "limit": 8
+  },
+  {
+    "id": "openai-codex",
+    "name": "OpenAI Codex CLI",
+    "channel": "ai",
+    "kind": "atom",
+    "url": "https://github.com/openai/codex/releases.atom",
+    "default_kind": "release",
+    "limit": 6
+  },
+  {
+    "id": "claude-code",
+    "name": "Claude Code",
+    "channel": "ai",
+    "kind": "atom",
+    "url": "https://github.com/anthropics/claude-code/releases.atom",
+    "default_kind": "release",
+    "limit": 6
+  },
+  {
+    "id": "google-ai-blog",
+    "name": "Google AI Blog",
+    "channel": "ai",
+    "kind": "rss",
+    "url": "https://blog.google/technology/ai/rss/",
+    "default_kind": "info",
+    "limit": 8
+  },
+  {
+    "id": "anthropic-bluesky",
+    "name": "Anthropic (Bluesky)",
+    "channel": "ai",
+    "kind": "rss",
+    "url": "https://bsky.app/profile/anthropic.com/rss",
+    "default_kind": "info",
+    "limit": 8
+  },
+  {
+    "id": "nodeseek",
+    "name": "NodeSeek 社区",
+    "channel": "vps",
+    "kind": "rss",
+    "url": "https://rss.nodeseek.com/",
+    "default_kind": "info",
+    "limit": 15
+  },
+  {
+    "id": "lowendbox",
+    "name": "LowEndBox",
+    "channel": "vps",
+    "kind": "rss",
+    "url": "https://lowendbox.com/feed/",
+    "default_kind": "deal",
+    "limit": 10
+  },
+  {
+    "id": "lowendtalk",
+    "name": "LowEndTalk",
+    "channel": "vps",
+    "kind": "rss",
+    "url": "https://lowendtalk.com/discussions/feed.rss",
+    "default_kind": "deal",
+    "limit": 12
+  },
+  {
+    "id": "lowendspirit",
+    "name": "LowEndSpirit",
+    "channel": "vps",
+    "kind": "rss",
+    "url": "https://lowendspirit.com/discussions/feed.rss",
+    "default_kind": "deal",
+    "limit": 10
+  },
+  {
+    "id": "v2ex-deals",
+    "name": "V2EX 优惠信息",
+    "channel": "community",
+    "kind": "atom",
+    "url": "https://www.v2ex.com/feed/tab/deals.xml",
+    "default_kind": "deal",
+    "limit": 15
+  },
+  {
+    "id": "v2ex-share",
+    "name": "V2EX 分享创造",
+    "channel": "community",
+    "kind": "atom",
+    "url": "https://www.v2ex.com/feed/create.xml",
+    "default_kind": "info",
+    "limit": 12
+  },
+  {
+    "id": "v2ex-hot",
+    "name": "V2EX 最热",
+    "channel": "community",
+    "kind": "atom",
+    "url": "https://www.v2ex.com/feed/tab/hot.xml",
+    "default_kind": "info",
+    "limit": 10
+  },
+  {
+    "id": "ozbargain",
+    "name": "OzBargain",
+    "channel": "community",
+    "kind": "rss",
+    "url": "https://www.ozbargain.com.au/deals/feed",
+    "default_kind": "deal",
+    "limit": 12
+  },
+  {
+    "id": "slickdeals-frontpage",
+    "name": "Slickdeals 精选",
+    "channel": "community",
+    "kind": "rss",
+    "url": "https://slickdeals.net/newsearch.php?mode=frontpage&searcharea=deals&searchin=first&rss=1",
+    "default_kind": "deal",
+    "limit": 12
+  },
+  {
+    "id": "giveawayoftheday",
+    "name": "Giveaway of the Day",
+    "channel": "apps",
+    "kind": "rss",
+    "url": "https://www.giveawayoftheday.com/feed/",
+    "default_kind": "freebie",
+    "limit": 8
+  },
+  {
+    "id": "sharewareonsale",
+    "name": "SharewareOnSale",
+    "channel": "apps",
+    "kind": "rss",
+    "url": "https://sharewareonsale.com/feed",
+    "default_kind": "freebie",
+    "limit": 10
+  },
+  {
+    "id": "tickcoupon",
+    "name": "TickCoupon 限免",
+    "channel": "apps",
+    "kind": "rss",
+    "url": "https://tickcoupon.com/feed/",
+    "default_kind": "freebie",
+    "limit": 10
+  },
+  {
+    "id": "appinn",
+    "name": "小众软件",
+    "channel": "apps",
+    "kind": "rss",
+    "url": "https://feeds.appinn.com/appinns/",
+    "default_kind": "info",
+    "limit": 8
+  },
+  {
+    "id": "iplaysoft",
+    "name": "异次元软件世界",
+    "channel": "apps",
+    "kind": "rss",
+    "url": "https://feed.iplaysoft.com/",
+    "default_kind": "info",
+    "limit": 8
+  },
+  {
+    "id": "gamerpower",
+    "name": "GamerPower 全平台喜加一",
+    "channel": "games",
+    "kind": "gamerpower_json",
+    "url": "https://www.gamerpower.com/api/giveaways",
+    "default_kind": "freebie",
+    "limit": 18
+  },
+  {
+    "id": "epic-free-games",
+    "name": "Epic 限免游戏库",
+    "channel": "games",
+    "kind": "epic_json",
+    "url": "https://raw.githubusercontent.com/josephmate/EpicFreeGamesList/main/epic_free_games.json",
+    "default_kind": "freebie",
+    "limit": 10
+  },
+  {
+    "id": "indiegamebundles",
+    "name": "IndieGameBundles",
+    "channel": "games",
+    "kind": "rss",
+    "url": "https://www.indiegamebundles.com/feed/",
+    "default_kind": "freebie",
+    "limit": 10
+  },
+  {
+    "id": "discudemy",
+    "name": "DiscUdemy 免费课",
+    "channel": "edu",
+    "kind": "rss",
+    "url": "https://www.discudemy.com/feed",
+    "default_kind": "freebie",
+    "limit": 12
+  },
+  {
+    "id": "coursevania",
+    "name": "Coursevania 免费课",
+    "channel": "edu",
+    "kind": "rss",
+    "url": "https://coursevania.com/feed/",
+    "default_kind": "freebie",
+    "limit": 10
+  },
+  {
+    "id": "standardebooks",
+    "name": "Standard Ebooks",
+    "channel": "edu",
+    "kind": "atom",
+    "url": "https://standardebooks.org/feeds/atom/new-releases",
+    "default_kind": "freebie",
+    "limit": 8
+  },
+  {
+    "id": "free-programming-books",
+    "name": "Free Programming Books",
+    "channel": "edu",
+    "kind": "atom",
+    "url": "https://github.com/EbookFoundation/free-programming-books/commits/main.atom",
+    "default_kind": "freebie",
+    "limit": 8
+  },
+  {
+    "id": "hotukdeals",
+    "name": "HotUKDeals",
+    "channel": "deals",
+    "kind": "rss",
+    "url": "https://www.hotukdeals.com/rss/hot",
+    "default_kind": "deal",
+    "limit": 10
+  },
+  {
+    "id": "dealabs",
+    "name": "Dealabs",
+    "channel": "deals",
+    "kind": "rss",
+    "url": "https://www.dealabs.com/rss/hot",
+    "default_kind": "deal",
+    "limit": 10
+  },
+  {
+    "id": "techbargains",
+    "name": "TechBargains",
+    "channel": "deals",
+    "kind": "rss",
+    "url": "https://www.techbargains.com/rss.xml",
+    "default_kind": "deal",
+    "limit": 10
+  },
+  {
+    "id": "apprcn-free",
+    "name": "反斗限免",
+    "channel": "apps",
+    "kind": "rss",
+    "url": "https://free.apprcn.com/feed/",
+    "default_kind": "freebie",
+    "limit": 10
+  },
+  {
+    "id": "runningcheese",
+    "name": "奔跑中的奶酪",
+    "channel": "apps",
+    "kind": "rss",
+    "url": "https://www.runningcheese.com/feed",
+    "default_kind": "info",
+    "limit": 8
+  },
+  {
+    "id": "ghxi",
+    "name": "果核剥壳",
+    "channel": "apps",
+    "kind": "rss",
+    "url": "https://www.ghxi.com/feed",
+    "default_kind": "info",
+    "limit": 8
+  },
+  {
+    "id": "vpsgo",
+    "name": "VPSGo 优惠",
+    "channel": "vps",
+    "kind": "rss",
+    "url": "https://www.vpsgo.com/feed",
+    "default_kind": "deal",
+    "limit": 10
+  },
+  {
+    "id": "sspai",
+    "name": "少数派",
+    "channel": "community",
+    "kind": "rss",
+    "url": "https://sspai.com/feed",
+    "default_kind": "info",
+    "limit": 8
+  },
+  {
+    "id": "ruanyifeng",
+    "name": "阮一峰周刊",
+    "channel": "edu",
+    "kind": "atom",
+    "url": "https://www.ruanyifeng.com/blog/atom.xml",
+    "default_kind": "info",
+    "limit": 6
+  }
+]
