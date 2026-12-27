@@ -157,7 +157,23 @@ def _atom_link(entry) -> str:
 
 
 def _xml_entries(raw_text: str, kind: str):
-    root = ET.fromstring(raw_text)
+    try:
+        root = ET.fromstring(raw_text)
+    except ET.ParseError as err:
+        if kind != "rss" or "unbound prefix" not in str(err):
+            raise
+        if "xmlns:wfw=" in raw_text:
+            raise
+        patched, count = re.subn(
+            r"(<rss\b[^>]*)(>)",
+            r'\1 xmlns:wfw="http://wellformedweb.org/CommentAPI/"\2',
+            raw_text,
+            count=1,
+            flags=re.IGNORECASE,
+        )
+        if not count:
+            raise
+        root = ET.fromstring(patched)
     if kind == "atom":
         if root.tag not in {"feed", "{http://www.w3.org/2005/Atom}feed"}:
             raise ValueError("Expected an Atom feed")
