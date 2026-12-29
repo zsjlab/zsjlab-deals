@@ -110,6 +110,14 @@ def make_handler(app: _AppState):
                 self._send_bytes(200, data_file.read_bytes(), "application/json; charset=utf-8")
                 return
 
+            if path == "/api/digest":
+                digest_file = app.reports_dir / "latest.md"
+                if not digest_file.is_file():
+                    self._send_json(404, {"error": "digest not found"})
+                    return
+                self._send_bytes(200, digest_file.read_bytes(), "text/markdown; charset=utf-8")
+                return
+
             if path == "/api/health":
                 snap = wool_store.query_items(app.db_path, status="all", limit=0)
                 sources = snap["sources"]
@@ -134,6 +142,9 @@ def make_handler(app: _AppState):
                 status = (qs.get("status") or ["all"])[0]
                 q = (qs.get("q") or [""])[0][:120]
                 block_words = _split_block_words((qs.get("block") or [""])[0])
+                only_new = (qs.get("only_new") or [""])[0].casefold() in {"1", "true"}
+                has_code = (qs.get("has_code") or [""])[0].casefold() in {"1", "true"}
+                watch_words = _split_block_words((qs.get("watch") or [""])[0])
                 limit = _clamp_int((qs.get("limit") or ["200"])[0], 200, 1, 400)
                 offset = _clamp_int((qs.get("offset") or ["0"])[0], 0, 0, 10000)
 
@@ -148,6 +159,9 @@ def make_handler(app: _AppState):
                     status=status,
                     q=q,
                     block_words=block_words,
+                    only_new=only_new,
+                    has_code=has_code,
+                    watch_words=watch_words,
                     limit=limit,
                     offset=offset,
                 )

@@ -2,18 +2,24 @@ import json
 import shutil
 import sqlite3
 import tempfile
+import threading
 import unittest
+from contextlib import closing
 from datetime import datetime
+from http.client import HTTPConnection
+from http.server import ThreadingHTTPServer
 from io import BytesIO, StringIO
 from pathlib import Path
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import uuid4
 
 import wool_collect as collect
+import wool_server as server
 import wool_store as store
 import wool_translate as translate
+import wool_ui
 
 
 FIRST = "2026-12-26T17:00:00+00:00"
@@ -38,9 +44,9 @@ def rss(title):
 class ParserTests(unittest.TestCase):
     def test_sources_schema(self):
         sources = collect.load_sources(Path(__file__).resolve().parents[1] / "sources.json")
-        self.assertEqual(len(sources), 38)
-        self.assertEqual(len({entry["id"] for entry in sources}), 38)
-        expected = {"ai": 8, "vps": 5, "community": 6, "apps": 8, "games": 3, "edu": 5, "deals": 3}
+        self.assertEqual(len(sources), 44)
+        self.assertEqual(len({entry["id"] for entry in sources}), 44)
+        expected = {"ai": 10, "vps": 7, "community": 7, "apps": 8, "games": 4, "edu": 5, "deals": 3}
         self.assertEqual({channel: sum(entry["channel"] == channel for entry in sources)
                           for channel in expected}, expected)
         for entry in sources:
@@ -238,9 +244,10 @@ class StoreAndCollectionTests(unittest.TestCase):
 
     def test_query_filters_and_global_counts(self):
         store.upsert_items(self.db, FIRST, source(), [
-            item("Storage discount", kind="deal", summary="Äpfel 100%"),
+            item("Storage discount", kind="deal", summary="Äpfel 100%", worth="免费"),
             item("Storage lottery", kind="trial", summary="blocked"),
         ])
+        store.begin_run_mark_old(self.db, SECOND)
         store.upsert_items(self.db, SECOND, source("other", "deals"), [
             item("Desktop discount", kind="deal", promo_code="SAVE50"),
         ])
@@ -259,9 +266,26 @@ class StoreAndCollectionTests(unittest.TestCase):
         result = store.query_items(self.db, channel="ai", kind="deal", offset=1, limit=1)
         self.assertEqual((result["total"], result["items"]), (1, []))
         self.assertEqual(result["counts"], {
-            "all": 3, "unread": 2, "read": 0, "starred": 1, "ignored": 0, "new": 3,
+            "all": 3, "unread": 2, "read": 0, "starred": 1, "ignored": 0, "new": 1, "with_code": 1,
             "by_channel": {"ai": 2, "deals": 1}, "by_kind": {"deal": 2, "trial": 1},
         })
+        for filters, titles in (
+            ({"only_new": True}, ["Desktop discount"]),
+            ({"has_code": True}, ["Desktop discount"]),
+            ({"watch_words": [" 免费 ", "sAvE50", "missing", " "]}, ["Desktop discount", "Storage discount"]),
+            ({"watch_words": ["oThEr"]}, ["Desktop discount"]),
+            ({"watch_words": ["äPFEL 100%"]}, ["Storage discount"]),
+            ({"watch_words": ["missing"]}, []),
+            ({"watch_words": [" ", ""]}, ["Desktop discount", "Storage lottery", "Storage discount"]),
+            ({"watch_words": ["免费", "sAvE50"], "only_new": True}, ["Desktop discount"]),
+            ({"watch_words": ["lottery"], "block_words": ["blocked"]}, []),
+            ({"watch_words": ["lottery"], "block_words": ["blocked"], "status": "starred"}, ["Storage lottery"]),
+        ):
+            with self.subTest(filters=filters):
+                filtered = store.query_items(self.db, **filters)
+                self.assertEqual([row["title"] for row in filtered["items"]], titles)
+                self.assertEqual(filtered["total"], len(titles))
+                self.assertEqual(filtered["counts"], result["counts"])
 
     def test_legacy_migration_preserves_status(self):
         store.upsert_items(self.db, FIRST, source(), [item("Legacy item")])
@@ -432,3 +456,88 @@ class StoreAndCollectionTests(unittest.TestCase):
         self.assertEqual(len(lines), 2)
         for line in lines:
             self.assertIsInstance(json.loads(line), dict)
+
+
+class ServerTests(unittest.TestCase):
+    def setUp(self):
+        root = Path(tempfile.gettempdir()) / f"wool-test-{uuid4().hex}"
+        root.mkdir()
+        self.addCleanup(shutil.rmtree, root)
+        self.app = server._AppState(root, root / "sources.json")
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(self.app))
+        self.addCleanup(httpd.server_close)
+        thread = threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.05})
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(httpd.shutdown)
+        self.host, self.port = httpd.server_address
+
+    def request(self, path, method="GET", payload=None):
+        with closing(HTTPConnection(self.host, self.port, timeout=5)) as connection:
+            body = json.dumps(payload) if payload is not None else None
+            connection.request(method, path, body, {"Content-Type": "application/json"})
+            response = connection.getresponse()
+            return response.status, response.getheader("Content-Type"), response.read()
+
+    def test_health(self):
+        store.record_source_run(self.app.db_path, SECOND, source(), "ok", "", 1, 1)
+        store.record_source_run(self.app.db_path, FIRST, source("offline"), "error", "offline", 0, 0)
+        store.upsert_items(self.app.db_path, SECOND, source(), [item("Latest item")])
+        status, content_type, body = self.request("/api/health")
+        self.assertEqual((status, content_type), (200, "application/json; charset=utf-8"))
+        self.assertEqual(json.loads(body), {
+            "ok": True, "total_sources": 2, "ok_sources": 1, "last_run_utc": SECOND, "item_count": 1,
+        })
+
+    def test_items_filters(self):
+        db = self.app.db_path
+        store.upsert_items(db, FIRST, source(), [item("Old coupon", promo_code="SAVE10")])
+        store.begin_run_mark_old(db, SECOND)
+        store.upsert_items(db, SECOND, source(), [
+            item("New coupon", promo_code="SAVE20"),
+            item("免费工具"),
+            item("Other coupon", promo_code="EXTRA"),
+        ])
+        for query, titles in (
+            ({"only_new": "1"}, ["Other coupon", "免费工具", "New coupon"]),
+            ({"has_code": "1"}, ["Other coupon", "New coupon", "Old coupon"]),
+            ({"watch": "免费，missing\nsAvE"}, ["免费工具", "New coupon", "Old coupon"]),
+            ({"only_new": "TrUe", "has_code": "TRUE", "watch": "免费,sAvE"}, ["New coupon"]),
+            ({"only_new": "0", "has_code": "false", "watch": " "},
+             ["Other coupon", "免费工具", "New coupon", "Old coupon"]),
+        ):
+            with self.subTest(query=query):
+                status, _, body = self.request("/api/items?" + urlencode(query))
+                self.assertEqual(status, 200)
+                result = json.loads(body)
+                self.assertEqual([row["title"] for row in result["items"]], titles)
+                self.assertEqual(result["total"], len(titles))
+                self.assertEqual(result["counts"]["with_code"], 3)
+
+    def test_digest(self):
+        status, content_type, body = self.request("/api/digest")
+        self.assertEqual((status, content_type), (404, "application/json; charset=utf-8"))
+        self.assertEqual(json.loads(body), {"error": "digest not found"})
+
+        digest = "# 羊毛日报\n".encode("utf-8")
+        self.app.reports_dir.mkdir()
+        (self.app.reports_dir / "latest.md").write_bytes(digest)
+        self.assertEqual(self.request("/api/digest"), (200, "text/markdown; charset=utf-8", digest))
+
+    def test_mark_item(self):
+        db = self.app.db_path
+        store.upsert_items(db, FIRST, source(), [item("Item to star")])
+        row, = store.query_items(db)["items"]
+        status, _, body = self.request(f"/api/items/{row['id']}/mark", "POST", {"status": "starred"})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), {"ok": True, "id": row["id"], "status": "starred"})
+        status, _, body = self.request("/api/items?status=starred")
+        self.assertEqual(status, 200)
+        self.assertEqual([item["id"] for item in json.loads(body)["items"]], [row["id"]])
+
+    def test_workbench_html_modes(self):
+        live = wool_ui.render_workbench_html(False)
+        static = wool_ui.render_workbench_html(True)
+        self.assertIn("const STATIC_MODE = false;", live)
+        self.assertIn("const STATIC_MODE = true;", static)
+        self.assertEqual(self.request("/"), (200, "text/html; charset=utf-8", live.encode("utf-8")))

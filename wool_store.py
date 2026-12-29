@@ -217,6 +217,7 @@ def save_item_translations(db_path: Path, updates: list[tuple[int, str, str, int
 def query_items(
     db_path: Path, *, channel: str = "all", kind: str = "all", status: str = "all",
     q: str = "", block_words: list[str] | None = None, limit: int = 200, offset: int = 0,
+    only_new: bool = False, has_code: bool = False, watch_words: list[str] | None = None,
 ) -> dict:
     clauses = []
     params = []
@@ -224,10 +225,20 @@ def query_items(
         if value != "all":
             clauses.append(f"{column} = ?")
             params.append(value)
+    if only_new:
+        clauses.append("is_new = 1")
+    if has_code:
+        clauses.append("promo_code <> ''")
+    columns = (*TEXT_FIELDS, "worth", "promo_code", "sources_json")
+    any_match = " OR ".join(f"instr(casefold({column}), ?) > 0" for column in columns)
     if q.strip():
-        columns = (*TEXT_FIELDS, "worth", "promo_code", "sources_json")
-        clauses.append("(" + " OR ".join(f"instr(casefold({column}), ?) > 0" for column in columns) + ")")
+        clauses.append(f"({any_match})")
         params.extend([q.strip().casefold()] * len(columns))
+    watch_tokens = [word.strip().casefold() for word in watch_words or () if word.strip()]
+    if watch_tokens:
+        clauses.append("(" + " OR ".join([any_match] * len(watch_tokens)) + ")")
+        for token in watch_tokens:
+            params.extend([token] * len(columns))
     if status != "starred":
         no_match = " AND ".join(f"instr(casefold({column}), ?) = 0" for column in TEXT_FIELDS)
         for word in block_words or ():
@@ -252,6 +263,9 @@ def query_items(
         counts["all"], counts["new"] = connection.execute(
             "SELECT COUNT(*), COALESCE(SUM(is_new), 0) FROM items"
         ).fetchone()
+        counts["with_code"] = connection.execute(
+            "SELECT COUNT(*) FROM items WHERE promo_code <> ''"
+        ).fetchone()[0]
         counts.update(dict(connection.execute("SELECT status, COUNT(*) FROM items GROUP BY status")))
         for column in ("channel", "kind"):
             counts[f"by_{column}"] = dict(connection.execute(

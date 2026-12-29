@@ -44,6 +44,8 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
       --err: #f87171;
       --err-soft: rgba(248, 113, 113, 0.13);
       --star: #facc15;
+      --watch: #2dd4bf;
+      --watch-soft: rgba(45, 212, 191, 0.14);
     }
     * { box-sizing: border-box; }
     body {
@@ -140,6 +142,12 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
       border-radius: 12px;
       padding: 11px 14px;
     }
+    .stat.is-clickable {
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .stat.is-clickable:hover { border-color: rgba(96, 165, 250, 0.55); background: var(--panel-2); }
+    .stat.is-clickable.is-active { border-color: var(--accent); background: var(--accent-soft); }
     .stat-label { font-size: 0.76rem; color: var(--muted); }
     .stat-value {
       font-size: 1.3rem;
@@ -199,6 +207,45 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
       display: grid;
       grid-template-columns: 1fr 220px auto;
       gap: 8px;
+    }
+    .row-watch {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .row-watch input[type="text"] {
+      flex: 1 1 280px;
+      min-width: 220px;
+    }
+    .watch-presets {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .watch-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .preset-chip {
+      appearance: none;
+      border: 1px dashed rgba(45, 212, 191, 0.45);
+      background: var(--watch-soft);
+      color: #ccfbf1;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .preset-chip:hover { border-style: solid; border-color: var(--watch); }
+    .chip.quick-on {
+      background: var(--watch-soft);
+      border-color: rgba(45, 212, 191, 0.55);
+      color: #ccfbf1;
     }
     @media (max-width: 720px) {
       .row-search { grid-template-columns: 1fr; }
@@ -305,6 +352,10 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
     .card.is-read { opacity: 0.72; }
     .card.is-ignored { opacity: 0.48; }
     .card.is-starred { border-color: rgba(250, 204, 21, 0.45); }
+    .card.is-watched {
+      border-color: rgba(45, 212, 191, 0.58);
+      background: linear-gradient(135deg, rgba(45, 212, 191, 0.08), var(--panel) 46%);
+    }
     .badges {
       display: flex;
       flex-wrap: wrap;
@@ -326,6 +377,7 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
     .b-release { background: var(--release-soft); color: var(--release); }
     .b-info { background: var(--info-soft); color: var(--info); }
     .b-worth { background: rgba(250, 204, 21, 0.14); color: #fde68a; }
+    .b-watch { background: var(--watch-soft); color: #99f6e4; border: 1px solid rgba(45, 212, 191, 0.4); }
     .b-code {
       background: rgba(56, 189, 248, 0.14);
       color: #bae6fd;
@@ -449,6 +501,8 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
         <p class="brand-sub">灵感源自 GitHub freebie-radar / free-llm-intel · 全量收录不做审查，真假自判 · 零密钥零依赖</p>
       </div>
       <div class="top-actions">
+        <a id="digestLink" class="btn" href="/api/digest" target="_blank" rel="noopener noreferrer">📄 今日日报</a>
+        <button id="exportStarBtn" class="btn" type="button">📋 导出收藏</button>
         <button id="healthBtn" class="btn" type="button">源状态 (<span id="healthBadge">--/--</span>)</button>
         <button id="refreshBtn" class="btn btn-primary" type="button">↻ 立即刷新</button>
       </div>
@@ -456,7 +510,7 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
 
     <section class="stats" aria-label="统计概览">
       <div class="stat"><div class="stat-label">库内总收录</div><div id="statTotal" class="stat-value">-</div></div>
-      <div class="stat"><div class="stat-label">最新一轮新增</div><div id="statNew" class="stat-value new">-</div></div>
+      <div id="statNewCard" class="stat is-clickable" role="button" tabindex="0" title="点击切换仅看本轮新增"><div class="stat-label">最新一轮新增</div><div id="statNew" class="stat-value new">-</div></div>
       <div class="stat"><div class="stat-label">我的收藏</div><div id="statStar" class="stat-value star">-</div></div>
       <div class="stat"><div class="stat-label">正常公开源</div><div id="statSources" class="stat-value ok">-</div></div>
       <div class="stat"><div class="stat-label">更新时间（CST）</div><div id="statTime" class="stat-value time">-</div></div>
@@ -483,12 +537,19 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
       <div id="channelRow" class="row"></div>
       <div id="kindRow" class="row"></div>
       <div id="statusRow" class="row"></div>
+      <div id="quickRow" class="row"></div>
       <div class="row-search">
         <input id="searchInput" type="search" placeholder="搜索标题、摘要、价格、兑换码、来源...">
         <input id="blockInput" type="text" placeholder="屏蔽词（逗号分隔，存本地）">
         <div class="seg" role="group" aria-label="视图切换">
           <button id="viewList" class="active" type="button">列表</button>
           <button id="viewGrid" type="button">卡片</button>
+        </div>
+      </div>
+      <div class="row-watch">
+        <input id="watchInput" type="text" placeholder="订阅高亮词（逗号分隔，存本地，如 AI, VPS, 免费, Steam）">
+        <div id="watchPresets" class="watch-presets">
+          <span class="watch-label">预设：</span>
         </div>
       </div>
     </section>
@@ -534,15 +595,26 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
     const KIND_LABELS = Object.fromEntries(DEFAULT_KINDS.map(k => [k.id, k.label]));
 
     const LS_BLOCK = "wool_block_words_v2";
+    const LS_WATCH = "wool_watch_words_v2";
     const LS_VIEW = "wool_view_mode_v2";
     const LS_STATUS = "wool_static_status_v2";
+    const WATCH_PRESETS = [
+      { label: "AI/API", words: "AI,API,LLM,Claude,Gemini" },
+      { label: "VPS/云", words: "VPS,Cloudflare,免费,credit" },
+      { label: "游戏喜加一", words: "Steam,Epic,Giveaway,itch" },
+      { label: "100% 限免", words: "100%,限免,免费领,freebie" }
+    ];
 
     const state = {
       channel: "all",
       kind: "all",
       status: "all",
+      onlyNew: false,
+      hasCode: false,
+      onlyWatch: false,
       q: "",
       blockWords: localStorage.getItem(LS_BLOCK) || "",
+      watchWords: localStorage.getItem(LS_WATCH) || "",
       view: localStorage.getItem(LS_VIEW) === "grid" ? "grid" : "list",
       data: { items: [], total: 0, counts: {}, sources: [] },
       staticSnapshot: null,
@@ -577,8 +649,34 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
       toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
     }
 
-    function parseBlockList(raw) {
+    function parseWordList(raw) {
       return raw.split(/[,，\\n]+/).map(s => s.trim()).filter(Boolean);
+    }
+
+    function parseBlockList(raw) {
+      return parseWordList(raw);
+    }
+
+    function matchedWatchWords(item, words) {
+      if (!words.length) return [];
+      const srcNames = Array.isArray(item.sources)
+        ? item.sources.map(s => (s.name || s.id || "")).join(" ")
+        : "";
+      const hay = [
+        item.title || "",
+        item.title_zh || "",
+        item.summary || "",
+        item.summary_zh || "",
+        item.worth || "",
+        item.promo_code || "",
+        srcNames
+      ].join(" ").toLowerCase();
+      const hits = [];
+      for (const word of words) {
+        const lw = word.toLowerCase();
+        if (lw && hay.includes(lw) && !hits.includes(word)) hits.push(word);
+      }
+      return hits;
     }
 
     function itemStatus(item) {
@@ -589,9 +687,10 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
     function computeStaticView() {
       const snap = state.staticSnapshot || { items: [], sources: [] };
       const allItems = snap.items || [];
-      const counts = { all: 0, unread: 0, read: 0, starred: 0, ignored: 0, new: 0, by_channel: {}, by_kind: {} };
+      const counts = { all: 0, unread: 0, read: 0, starred: 0, ignored: 0, new: 0, with_code: 0, by_channel: {}, by_kind: {} };
       const q = state.q.trim().toLowerCase();
       const blocks = parseBlockList(state.blockWords).map(w => w.toLowerCase());
+      const watches = parseWordList(state.watchWords);
       const filtered = [];
 
       for (const item of allItems) {
@@ -599,13 +698,17 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
         counts.all += 1;
         if (counts[st] !== undefined) counts[st] += 1;
         if (item.is_new) counts.new += 1;
+        if (item.promo_code) counts.with_code += 1;
         counts.by_channel[item.channel] = (counts.by_channel[item.channel] || 0) + 1;
         counts.by_kind[item.kind] = (counts.by_kind[item.kind] || 0) + 1;
 
         if (state.channel !== "all" && item.channel !== state.channel) continue;
         if (state.kind !== "all" && item.kind !== state.kind) continue;
         if (state.status !== "all" && st !== state.status) continue;
-        if (blocks.length) {
+        if (state.onlyNew && !item.is_new) continue;
+        if (state.hasCode && !item.promo_code) continue;
+        if (state.onlyWatch && watches.length && !matchedWatchWords(item, watches).length) continue;
+        if (blocks.length && st !== "starred") {
           const hayBlock = ((item.title || "") + " " + (item.title_zh || "") + " " + (item.summary || "") + " " + (item.summary_zh || "")).toLowerCase();
           if (blocks.some(w => hayBlock.includes(w))) continue;
         }
@@ -646,6 +749,10 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
         block: parseBlockList(state.blockWords).join(","),
         limit: "250"
       });
+      if (state.onlyNew) params.set("only_new", "1");
+      if (state.hasCode) params.set("has_code", "1");
+      const watches = parseWordList(state.watchWords);
+      if (state.onlyWatch && watches.length) params.set("watch", watches.join(","));
       const res = await fetch("/api/items?" + params.toString(), { cache: "no-store" });
       if (!res.ok) throw new Error("接口请求失败: HTTP " + res.status);
       state.data = await res.json();
@@ -707,6 +814,8 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
 
       document.getElementById("statTotal").textContent = String(counts.all ?? 0);
       document.getElementById("statNew").textContent = String(counts.new ?? 0);
+      const statNewCard = document.getElementById("statNewCard");
+      if (statNewCard) statNewCard.classList.toggle("is-active", state.onlyNew);
       document.getElementById("statStar").textContent = String(counts.starred ?? 0);
       document.getElementById("statSources").textContent = totalSrc ? (okCount + "/" + totalSrc) : "-";
       document.getElementById("healthBadge").textContent = totalSrc ? (okCount + "/" + totalSrc) : "--/--";
@@ -754,11 +863,13 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
       }
     }
 
-    function renderItemCard(item) {
+    function renderItemCard(item, watchList) {
       const st = itemStatus(item);
+      const hits = matchedWatchWords(item, watchList || []);
       const card = document.createElement("article");
       card.className = "card" +
         (item.is_new ? " is-new" : "") +
+        (hits.length ? " is-watched" : "") +
         (st === "read" ? " is-read" : "") +
         (st === "ignored" ? " is-ignored" : "") +
         (st === "starred" ? " is-starred" : "");
@@ -770,6 +881,12 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
         b.className = "badge b-new";
         b.textContent = "NEW";
         badges.appendChild(b);
+      }
+      if (hits.length) {
+        const wb = document.createElement("span");
+        wb.className = "badge b-watch";
+        wb.textContent = "🎯 命中: " + hits.slice(0, 2).join(" / ");
+        badges.appendChild(wb);
       }
       const chBadge = document.createElement("span");
       chBadge.className = "badge b-chan";
@@ -931,6 +1048,44 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
         fetchData();
       }, "chip");
 
+      const watchList = parseWordList(state.watchWords);
+      const quickRow = document.getElementById("quickRow");
+      if (quickRow) {
+        quickRow.replaceChildren();
+        const mkQuick = (label, active, countVal, onClick) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip" + (active ? " quick-on" : "");
+          const sp = document.createElement("span");
+          sp.textContent = label;
+          btn.appendChild(sp);
+          if (countVal !== null && countVal !== undefined) {
+            const cnt = document.createElement("span");
+            cnt.className = "count";
+            cnt.textContent = String(countVal);
+            btn.appendChild(cnt);
+          }
+          btn.addEventListener("click", onClick);
+          quickRow.appendChild(btn);
+        };
+        mkQuick("🔥 仅看本轮新增", state.onlyNew, counts.new ?? 0, () => {
+          state.onlyNew = !state.onlyNew;
+          fetchData().catch(err => showToast(err.message));
+        });
+        mkQuick("🏷️ 仅看有码", state.hasCode, counts.with_code ?? 0, () => {
+          state.hasCode = !state.hasCode;
+          fetchData().catch(err => showToast(err.message));
+        });
+        mkQuick("🎯 仅看命中订阅", state.onlyWatch, null, () => {
+          if (!state.onlyWatch && !parseWordList(state.watchWords).length) {
+            showToast("请先输入订阅高亮词");
+            return;
+          }
+          state.onlyWatch = !state.onlyWatch;
+          fetchData().catch(err => showToast(err.message));
+        });
+      }
+
       const container = document.getElementById("itemsContainer");
       container.className = state.view === "grid" ? "items-grid" : "items-list";
       container.replaceChildren();
@@ -948,43 +1103,135 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
       }
 
       const frag = document.createDocumentFragment();
-      for (const item of items) frag.appendChild(renderItemCard(item));
+      for (const item of items) frag.appendChild(renderItemCard(item, watchList));
       container.appendChild(frag);
+    }
+
+    async function exportStarredMarkdown() {
+      let starred = [];
+      if (STATIC_MODE) {
+        const all = (state.staticSnapshot && state.staticSnapshot.items) || [];
+        starred = all.filter(it => itemStatus(it) === "starred");
+      } else {
+        const res = await fetch("/api/items?status=starred&limit=400", { cache: "no-store" });
+        if (!res.ok) throw new Error("读取收藏失败: HTTP " + res.status);
+        const body = await res.json();
+        starred = body.items || [];
+      }
+      if (!starred.length) {
+        showToast("暂无收藏条目可导出");
+        return;
+      }
+      const lines = starred.map(it => {
+        const title = (it.title_zh || it.title || "无标题").replace(/[\\r\\n]+/g, " ").trim();
+        const url = safeUrl(it.link);
+        const src = (Array.isArray(it.sources) && it.sources.length)
+          ? (it.sources[0].name || it.sources[0].id || "")
+          : "";
+        const head = url ? ("[" + title + "](" + url + ")") : title;
+        return "- " + head + (src ? (" · " + src) : "");
+      });
+      const md = lines.join("\\n");
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(md);
+          showToast("已复制 " + starred.length + " 条收藏（Markdown）");
+          return;
+        }
+      } catch {}
+      showToast("剪贴板不可用，已弹出导出内容");
+      window.prompt("复制以下收藏 Markdown：", md);
     }
 
     function wireUI() {
       const modePill = document.getElementById("modePill");
       const refreshBtn = document.getElementById("refreshBtn");
+      const digestLink = document.getElementById("digestLink");
       const footerHint = document.getElementById("footerHint");
+      if (digestLink) digestLink.href = STATIC_MODE ? "./latest.md" : "/api/digest";
       if (STATIC_MODE) {
         modePill.textContent = "静态快照版";
         modePill.classList.add("static");
         refreshBtn.style.display = "none";
-        footerHint.textContent = "收藏 / 已看 / 屏蔽词保存在当前浏览器本地";
+        footerHint.textContent = "收藏 / 已看 / 订阅词 / 屏蔽词保存在当前浏览器本地";
       } else {
         footerHint.textContent = "收藏 / 已看保存在 first-box SQLite · 终端速览：cat ~/radar/reports/latest.md";
       }
 
+      const exportStarBtn = document.getElementById("exportStarBtn");
+      if (exportStarBtn) {
+        exportStarBtn.addEventListener("click", () => {
+          exportStarredMarkdown().catch(err => showToast("导出失败：" + err.message));
+        });
+      }
+
+      const statNewCard = document.getElementById("statNewCard");
+      if (statNewCard) {
+        const toggleNew = () => {
+          state.onlyNew = !state.onlyNew;
+          fetchData().catch(err => showToast(err.message));
+        };
+        statNewCard.addEventListener("click", toggleNew);
+        statNewCard.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggleNew();
+          }
+        });
+      }
+
       const searchInput = document.getElementById("searchInput");
-      let debounce = null;
+      let searchTimer = null;
       searchInput.addEventListener("input", () => {
-        clearTimeout(debounce);
-        debounce = setTimeout(() => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
           state.q = searchInput.value;
           fetchData().catch(err => showToast(err.message));
         }, 200);
       });
 
       const blockInput = document.getElementById("blockInput");
+      let blockTimer = null;
       blockInput.value = state.blockWords;
       blockInput.addEventListener("input", () => {
-        clearTimeout(debounce);
-        debounce = setTimeout(() => {
+        clearTimeout(blockTimer);
+        blockTimer = setTimeout(() => {
           state.blockWords = blockInput.value;
           try { localStorage.setItem(LS_BLOCK, state.blockWords); } catch {}
           fetchData().catch(err => showToast(err.message));
         }, 250);
       });
+
+      const watchInput = document.getElementById("watchInput");
+      let watchTimer = null;
+      watchInput.value = state.watchWords;
+      const applyWatchWords = raw => {
+        state.watchWords = raw;
+        try { localStorage.setItem(LS_WATCH, state.watchWords); } catch {}
+        if (!parseWordList(state.watchWords).length) state.onlyWatch = false;
+        fetchData().catch(err => showToast(err.message));
+      };
+      watchInput.addEventListener("input", () => {
+        clearTimeout(watchTimer);
+        watchTimer = setTimeout(() => applyWatchWords(watchInput.value), 250);
+      });
+
+      const watchPresets = document.getElementById("watchPresets");
+      if (watchPresets) {
+        for (const preset of WATCH_PRESETS) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "preset-chip";
+          btn.textContent = preset.label;
+          btn.title = "填入订阅词: " + preset.words;
+          btn.addEventListener("click", () => {
+            watchInput.value = preset.words;
+            applyWatchWords(preset.words);
+            showToast("已应用订阅预设：" + preset.label);
+          });
+          watchPresets.appendChild(btn);
+        }
+      }
 
       const viewList = document.getElementById("viewList");
       const viewGrid = document.getElementById("viewGrid");

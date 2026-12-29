@@ -340,5 +340,59 @@
     "url": "https://www.ruanyifeng.com/blog/atom.xml",
     "default_kind": "info",
     "limit": 6
+  },
+  {
+    "id": "gemini-cli",
+    "name": "Gemini CLI",
+    "channel": "ai",
+    "kind": "atom",
+    "url": "https://github.com/google-gemini/gemini-cli/releases.atom",
+    "default_kind": "release",
+    "limit": 6
+  },
+  {
+    "id": "huggingface-blog",
+    "name": "Hugging Face Blog",
+    "channel": "ai",
+    "kind": "rss",
+    "url": "https://huggingface.co/blog/feed.xml",
+    "default_kind": "info",
+    "limit": 6
+  },
+  {
+    "id": "cloudflare-blog",
+    "name": "Cloudflare Blog",
+    "channel": "vps",
+    "kind": "rss",
+    "url": "https://blog.cloudflare.com/rss/",
+    "default_kind": "info",
+    "limit": 8
+  },
+  {
+    "id": "cloudflare-bsky",
+    "name": "Cloudflare (Bluesky)",
+    "channel": "vps",
+    "kind": "rss",
+    "url": "https://bsky.app/profile/cloudflare.social/rss",
+    "default_kind": "info",
+    "limit": 6
+  },
+  {
+    "id": "hn-frontpage",
+    "name": "Hacker News 热门",
+    "channel": "community",
+    "kind": "rss",
+    "url": "https://hnrss.org/frontpage",
+    "default_kind": "info",
+    "limit": 10
+  },
+  {
+    "id": "itch-free-games",
+    "name": "itch.io 免费独立游戏",
+    "channel": "games",
+    "kind": "rss",
+    "url": "https://itch.io/games/free/newest.xml",
+    "default_kind": "freebie",
+    "limit": 8
   }
 ]
